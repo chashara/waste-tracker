@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createWaste, deleteWaste, getIngredients, getReasons, getRestaurants, getWaste } from "../api";
 import IngredientPicker from "../components/IngredientPicker";
+import IngredientForm from "../components/IngredientForm";
 import RecentEntries from "../components/RecentEntries";
 import { MAX_ENTRY_KG, formatKg, formatMoney, reasonLabel, toKg, todayISO } from "../utils";
 
@@ -21,6 +22,7 @@ export default function EntryPage() {
   const [reasons, setReasons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [addingIngredient, setAddingIngredient] = useState(false);
 
   const [restaurantId, setRestaurantId] = useState(null);
   const [ingredient, setIngredient] = useState(null);
@@ -83,6 +85,13 @@ export default function EntryPage() {
     // Pieces only work for ingredients with a known piece weight
     if (selected && unit === "pcs" && !selected.grams_per_piece) setUnit("kg");
   };
+
+// A new ingredient (for example a price looked up on the supplier's site) is saved for good
+const handleIngredientAdded = (added) => {
+  setIngredients((list) => [...list, added].sort((a, b) => a.name.localeCompare(b.name, "fi")));
+  setIngredient(added);
+  setAddingIngredient(false);
+};
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -160,9 +169,22 @@ export default function EntryPage() {
         </label>
 
         <div className="field">
-          <span className="label">Ingredient</span>
-          <IngredientPicker ingredients={ingredients} selected={ingredient} onSelect={handleIngredientSelect} />
-        </div>
+  <span className="label">Ingredient</span>
+  <IngredientPicker ingredients={ingredients} selected={ingredient} onSelect={handleIngredientSelect} />
+  {addingIngredient ? (
+    <div className="inline-panel">
+      <IngredientForm
+        categories={[...new Set(ingredients.map((i) => i.category))]}
+        onSaved={handleIngredientAdded}
+        onCancel={() => setAddingIngredient(false)}
+      />
+    </div>
+  ) : (
+    <button type="button" className="btn-ghost add-ingredient-box" onClick={() => setAddingIngredient(true)}>
+      Can't find it? Add a new ingredient
+    </button>
+  )}
+</div>
 
         <div className="field">
           <span className="label">Amount</span>

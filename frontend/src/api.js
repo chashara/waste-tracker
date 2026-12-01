@@ -52,3 +52,14 @@ export const getRestaurantStats = (params) => request(`/api/stats/restaurants?${
 export const getIngredientStats = (params) => request(`/api/stats/ingredients?${toQuery(params)}`);
 export const getReasonStats = (params) => request(`/api/stats/reasons?${toQuery(params)}`);
 export const getTrend = (params) => request(`/api/stats/trend?${toQuery(params)}`);
+
+export const createIngredient = (payload) =>
+  request("/api/ingredients", { method: "POST", body: JSON.stringify(payload) });
+
+export const updateIngredient = (id, payload) =>
+  request(`/api/ingredients/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+
+export const deleteIngredient = (id) => request(`/api/ingredients/${id}`, { method: "DELETE" });
+
+// A plain link: the browser downloads the file itself
+export const exportWasteUrl = (params) => `${API_URL}/api/export/waste.csv?${toQuery(params)}`;

@@ -582,3 +582,53 @@ h2 {
     letter-spacing: 1.5px;
   }
 }
+
+/* ---------- Day 6: ingredient admin and export ---------- */
+.manage-layout {
+  display: grid;
+  gap: 20px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card-head h1 {
+  margin: 0;
+}
+.inline-panel {
+  margin: 12px 0;
+  padding: 14px;
+  background: var(--primary-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ingredient-form {
+  display: grid;
+  gap: 10px;
+}
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.btn-ghost.danger {
+  color: var(--red);
+}
+.btn-primary.small {
+  padding: 8px 14px;
+  font-size: 15px;
+}
+.link-button {
+  display: inline-block;
+  margin-top: 8px;
+  text-align: center;
+  text-decoration: none;
+}
+.add-ingredient-box {
+  margin-top: 8px;
+}

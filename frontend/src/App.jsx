@@ -1,6 +1,7 @@
 import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import DashboardPage from "./pages/DashboardPage";
 import EntryPage from "./pages/EntryPage";
+import ManagePage from "./pages/ManagePage";
 
 const todayLabel = new Date().toLocaleDateString("en-GB", {
   weekday: "long",
@@ -31,6 +32,7 @@ export default function App() {
             Enter waste
           </NavLink>
           <NavLink to="/dashboard">Dashboard</NavLink>
+          <NavLink to="/manage">Manage</NavLink>
         </div>
       </nav>
 
@@ -38,6 +40,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<EntryPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/manage" element={<ManagePage />} />
         </Routes>
       </main>
     </BrowserRouter>
