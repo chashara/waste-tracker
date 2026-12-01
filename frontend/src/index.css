@@ -638,3 +638,27 @@ h2 {
   display: grid;
   gap: 12px;
 }
+
+.site-footer {
+  margin-top: 40px;
+  padding: 18px 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.brand {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.5px;
+  text-transform: none;
+  line-height: 1.1;
+  padding: 10px 22px 12px;
+}
+
+.site-header .wrap {
+  text-align: center;
+}

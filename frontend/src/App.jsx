@@ -15,14 +15,14 @@ export default function App() {
     <BrowserRouter>
       <div className="site-strip">
         <div className="wrap">
-          <span>Food waste tracking</span>
+
           <span>{todayLabel}</span>
         </div>
       </div>
 
       <header className="site-header">
         <div className="wrap">
-          <span className="brand">Waste Tracker</span>
+          <span className="brand"> Caffitella Waste Tracker</span>
         </div>
       </header>
 
@@ -43,6 +43,7 @@ export default function App() {
           <Route path="/manage" element={<ManagePage />} />
         </Routes>
       </main>
+            <footer className="site-footer">Created By : Chashara </footer>
     </BrowserRouter>
   );
 }
