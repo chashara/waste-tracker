@@ -680,3 +680,51 @@ h2 {
 .danger-zone {
   border-color: var(--red);
 }
+
+.site-nav button.nav-logout,
+.site-nav a.nav-logout {
+  margin-left: auto;
+  align-self: center;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 4px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 7px 14px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.site-nav button.nav-logout:hover,
+.site-nav a.nav-logout:hover {
+  background: #fff;
+  color: #0c0c0c;
+}
+
+.login-card {
+  max-width: 420px;
+  margin: 48px auto;
+  text-align: center;
+}
+
+.login-card h1 {
+  margin-bottom: 8px;
+}
+
+.login-card .field {
+  text-align: left;
+}
+
+.login-card .form-actions {
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.login-card .btn-primary {
+  width: 100%;
+}

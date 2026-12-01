@@ -9,6 +9,9 @@ from seed import seed as seed_base
 
 DAYS = 90
 
+# The demo profiles below use the old reason names. This maps them to the current ones.
+NEW_REASON = {"spoilage": "expired", "trimming": "old", "overproduction": "old", "plate_waste": "other", "other": "other"}
+
 # Each restaurant gets a "personality" so the dashboard has something to compare.
 # All of this is invented demo data.
 PROFILES = {
@@ -58,7 +61,7 @@ def generate():
                 continue
 
             ingredient_weights = [profile["categories"].get(i.category, 1.0) for i in ingredients]
-            reason_names = list(profile["reasons"])
+            reason_names = [NEW_REASON[name] for name in profile["reasons"]]
             reason_weights = list(profile["reasons"].values())
 
             for offset in range(DAYS):

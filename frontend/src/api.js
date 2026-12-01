@@ -50,6 +50,8 @@ function toQuery(params = {}) {
 export const getRestaurants = () => request("/api/restaurants");
 export const getIngredients = () => request("/api/ingredients");
 export const getReasons = () => request("/api/reasons");
+export const createReason = (name) =>
+  request("/api/reasons", { method: "POST", body: JSON.stringify({ name }) });
 
 export const createWaste = (payload) =>
   request("/api/waste", { method: "POST", body: JSON.stringify(payload) });

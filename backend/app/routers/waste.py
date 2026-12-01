@@ -32,9 +32,33 @@ def to_out(entry: models.WasteEntry) -> schemas.WasteEntryOut:
     )
 
 
+def find_reason(db: Session, name: str) -> Optional[str]:
+    """The saved spelling of a reason, or None if we don't know it. Ignores upper/lower case."""
+    wanted = name.strip().lower()
+    for known in [*schemas.DEFAULT_REASONS, *schemas.REASONS]:
+        if known.lower() == wanted:
+            return known
+    for custom in db.scalars(select(models.CustomReason)):
+        if custom.name.lower() == wanted:
+            return custom.name
+    return None
+
+
 @router.get("/reasons", response_model=list[str])
-def list_reasons():
-    return schemas.REASONS
+def list_reasons(db: Session = Depends(get_db)):
+    custom = sorted(db.scalars(select(models.CustomReason.name)).all(), key=str.lower)
+    first, last = schemas.DEFAULT_REASONS[:-1], schemas.DEFAULT_REASONS[-1:]  # "other" stays at the end
+    return [*first, *custom, *last]
+
+
+@router.post("/reasons", response_model=schemas.ReasonOut)
+def add_reason(payload: schemas.ReasonCreate, db: Session = Depends(get_db)):
+    existing = find_reason(db, payload.name)
+    if existing is not None:
+        return {"name": existing}  # already there, so just use it
+    db.add(models.CustomReason(name=payload.name))
+    db.commit()
+    return {"name": payload.name}
 
 
 @router.post("/waste", response_model=schemas.WasteEntryOut, status_code=201)
@@ -46,6 +70,10 @@ def create_waste(payload: schemas.WasteEntryCreate, db: Session = Depends(get_db
     ingredient = db.get(models.Ingredient, payload.ingredient_id)
     if ingredient is None:
         raise HTTPException(status_code=404, detail="Ingredient not found")
+
+    reason = find_reason(db, payload.reason)
+    if reason is None:
+        raise HTTPException(status_code=422, detail="Unknown reason. Add it first.")
 
     try:
         quantity_kg = round(to_kg(payload.amount, payload.unit, ingredient.grams_per_piece), 3)
@@ -67,7 +95,7 @@ def create_waste(payload: schemas.WasteEntryCreate, db: Session = Depends(get_db
         ingredient_id=ingredient.id,
         quantity_kg=quantity_kg,
         price_per_kg=ingredient.price_per_kg,  # price snapshot at this moment
-        reason=payload.reason,
+        reason=reason,
         note=(payload.note or "").strip() or None,
         waste_date=waste_date,
     )

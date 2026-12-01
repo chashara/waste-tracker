@@ -25,6 +25,15 @@ class Ingredient(Base):
     grams_per_piece: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
 
+class CustomReason(Base):
+    """A waste reason added by staff, on top of the built-in ones."""
+
+    __tablename__ = "custom_reasons"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(30), unique=True)
+
+
 class WasteEntry(Base):
     __tablename__ = "waste_entries"
 

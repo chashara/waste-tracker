@@ -92,10 +92,10 @@ def test_csv_export(client, db_session):
     assert res.status_code == 200
     assert "attachment" in res.headers["content-disposition"]
     lines = res.content.decode("utf-8-sig").strip().splitlines()
-    assert lines[0] == "date;restaurant;ingredient;category;kg;price_per_kg;cost;reason;note"
+    assert lines[0] == "date;restaurant;ingredient;category;kg;price_per_kg;cost;entries;reasons;notes"
     cells = lines[1].split(";")
-    assert cells[1:8] == ["Test Restaurant", "Salmon", "Fish", "2,5", "18,0", "45,0", "spoilage"]
-    assert cells[8] == "'=cmd"  # can't run as a formula
+    assert cells[1:9] == ["Test Restaurant", "Salmon", "Fish", "2,5", "18,0", "45,0", "1", "spoilage"]
+    assert cells[9] == "'=cmd"  # can't run as a formula
 
 
 def test_csv_export_filters_by_restaurant(client):
@@ -104,3 +104,52 @@ def test_csv_export_filters_by_restaurant(client):
     lines = client.get("/api/export/waste.csv", params={"restaurant_id": 2}).content.decode("utf-8-sig").strip().splitlines()
     assert len(lines) == 2
     assert "Second Restaurant" in lines[1]
+
+
+def waste(**overrides):
+    data = {"restaurant_id": 1, "ingredient_id": 1, "amount": 1, "unit": "kg", "reason": "spoilage"}
+    data.update(overrides)
+    return data
+
+
+def csv_rows(client, **params):
+    lines = client.get("/api/export/waste.csv", params=params).content.decode("utf-8-sig").strip().splitlines()
+    return [line.split(";") for line in lines[1:]]
+
+
+def test_csv_merges_same_ingredient_on_same_day(client):
+    client.post("/api/waste", json=waste(amount=1.5, reason="spoilage", note="morning"))
+    client.post("/api/waste", json=waste(amount=500, unit="g", reason="trimming", note="evening"))
+    client.post("/api/waste", json=waste(amount=1, reason="spoilage", note="morning"))  # same reason and note again
+
+    rows = csv_rows(client)
+    assert len(rows) == 1
+    _, restaurant, ingredient, _, kg, price, cost, entries, reasons, notes = rows[0]
+    assert (restaurant, ingredient) == ("Test Restaurant", "Salmon")
+    assert kg == "3,0"  # 1.5 + 0.5 + 1
+    assert price == "18,0"
+    assert cost == "54,0"
+    assert entries == "3"
+    assert reasons == "spoilage, trimming"  # each reason once
+    assert notes == "morning | evening"
+
+
+def test_csv_keeps_different_ingredients_restaurants_and_days_apart(client):
+    client.post("/api/waste", json=waste())
+    client.post("/api/waste", json=waste(ingredient_id=2, amount=10, unit="pcs"))  # eggs
+    client.post("/api/waste", json=waste(restaurant_id=2))
+    client.post("/api/waste", json=waste(waste_date="2020-01-01"))
+    assert len(csv_rows(client)) == 4
+
+
+def test_csv_does_not_merge_entries_with_different_prices(client, db_session):
+    from app import models
+
+    client.post("/api/waste", json=waste(amount=1))
+    db_session.get(models.Ingredient, 1).price_per_kg = 20.0
+    db_session.commit()
+    client.post("/api/waste", json=waste(amount=1))
+
+    rows = csv_rows(client)
+    assert sorted(r[5] for r in rows) == ["18,0", "20,0"]  # price stays correct per row
+    assert sum(float(r[6].replace(",", ".")) for r in rows) == 38.0

@@ -3,7 +3,7 @@ import time
 import pytest
 
 from app import auth
-
+from app.main import app
 
 @pytest.fixture(autouse=True)
 def reset_login_attempts():
@@ -81,8 +81,46 @@ def test_too_many_wrong_guesses_are_blocked(raw_client, with_password):
     assert login(raw_client).status_code == 429  # even the right one waits
 
 
-def test_staff_endpoints_stay_open(raw_client, with_password):
-    assert raw_client.get("/api/ingredients").status_code == 200
-    assert raw_client.get("/api/restaurants").status_code == 200
-    body = {"restaurant_id": 1, "ingredient_id": 1, "amount": 1, "unit": "kg", "reason": "spoilage"}
-    assert raw_client.post("/api/waste", json=body).status_code == 201
+STAFF_GETS = [
+    "/api/restaurants",
+    "/api/ingredients",
+    "/api/reasons",
+    "/api/waste",
+]
+
+WASTE_BODY = {"restaurant_id": 1, "ingredient_id": 1, "amount": 1, "unit": "kg", "reason": "spoilage"}
+
+
+def test_staff_can_enter_waste_without_login(raw_client, with_password):
+    for path in STAFF_GETS:
+        assert raw_client.get(path).status_code == 200, path
+    assert raw_client.post("/api/waste", json=WASTE_BODY).status_code == 201
+
+
+def test_manager_only_things_need_the_login(raw_client, with_password):
+    assert raw_client.post("/api/ingredients", json=NEW_INGREDIENT).status_code == 401
+    assert raw_client.patch("/api/ingredients/1", json={"price_per_kg": 1}).status_code == 401
+    assert raw_client.delete("/api/ingredients/2").status_code == 401
+    assert raw_client.get("/api/export/waste.csv").status_code == 401
+    assert raw_client.get("/api/export/waste.pdf").status_code == 401
+    assert raw_client.delete("/api/admin/waste?confirm=DELETE").status_code == 401
+
+
+def test_dashboard_stats_need_the_login(raw_client, with_password):
+    paths = [p for p in app.openapi()["paths"] if p.startswith("/api/stats") and "{" not in p]
+    assert paths
+    for path in paths:
+        assert raw_client.get(path).status_code == 401, path
+
+
+def test_manager_can_do_everything_with_the_login(raw_client, with_password):
+    headers = bearer(login(raw_client).json()["token"])
+    for path in STAFF_GETS + ["/api/export/waste.csv", "/api/export/waste.pdf"]:
+        assert raw_client.get(path, headers=headers).status_code == 200, path
+    assert raw_client.post("/api/ingredients", json=NEW_INGREDIENT, headers=headers).status_code == 201
+
+
+def test_login_and_health_work_without_a_token(raw_client, with_password):
+    assert raw_client.get("/api/health").status_code == 200
+    assert login(raw_client).status_code == 200
+

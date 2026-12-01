@@ -106,5 +106,4 @@ def test_delete_entry(client):
 
 def test_reasons_endpoint(client):
     reasons = client.get("/api/reasons").json()
-    assert "spoilage" in reasons
-    assert "plate_waste" in reasons
+    assert reasons == ["expired", "old", "other"]

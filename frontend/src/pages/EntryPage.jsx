@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { createWaste, deleteWaste, getIngredients, getReasons, getRestaurants, getWaste } from "../api";
+import { createReason, createWaste, deleteWaste, getIngredients, getReasons, getRestaurants, getWaste } from "../api";
 import IngredientPicker from "../components/IngredientPicker";
 import IngredientForm from "../components/IngredientForm";
 import RecentEntries from "../components/RecentEntries";
-import { MAX_ENTRY_KG, formatKg, formatMoney, reasonLabel, toKg, todayISO } from "../utils";
+import { MAX_ENTRY_KG, formatKg, formatMoney, toKg, todayISO } from "../utils";
 import { Link } from "react-router-dom";
 import { useLoggedIn } from "../auth";
 
 
 const RESTAURANT_KEY = "waste-tracker:restaurantId";
 const QUICK_AMOUNTS = { kg: [0.5, 1, 2, 5], g: [100, 250, 500], pcs: [1, 5, 10] };
+// "expired" -> "Expired". Reasons the staff typed themselves are shown as typed.
+const reasonText = (r) => r.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 function savedRestaurantId() {
   try {
@@ -26,6 +28,10 @@ export default function EntryPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [addingIngredient, setAddingIngredient] = useState(false);
+    const [addingReason, setAddingReason] = useState(false);
+  const [newReason, setNewReason] = useState("");
+  // "expired" -> "Expired". Reasons the staff typed themselves are shown as typed.
+const reasonText = (r) => r.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   const loggedIn = useLoggedIn();
 
   const [restaurantId, setRestaurantId] = useState(null);
@@ -128,6 +134,21 @@ const handleIngredientAdded = (added) => {
       setFormError(err.message);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleAddReason() {
+    const name = newReason.trim();
+    if (!name) return;
+    try {
+      const added = await createReason(name);
+      setReasons(await getReasons());
+      setReason(added.name);
+      setNewReason("");
+      setAddingReason(false);
+      setFormError("");
+    } catch (err) {
+      setFormError(err.message);
     }
   }
 
@@ -242,15 +263,53 @@ const handleIngredientAdded = (added) => {
           </div>
         )}
 
-        <div className="field">
+                <div className="field">
           <span className="label">Reason</span>
           <div className="pills">
             {reasons.map((r) => (
               <button type="button" key={r} className={reason === r ? "pill active" : "pill"} onClick={() => setReason(r)}>
-                {reasonLabel(r)}
+                {reasonText(r)}
               </button>
             ))}
+            {!addingReason && (
+              <button type="button" className="pill" onClick={() => setAddingReason(true)}>
+                + Add reason
+              </button>
+            )}
           </div>
+          {addingReason && (
+            <div className="inline-panel">
+              <input
+                className="input"
+                maxLength={30}
+                autoFocus
+                placeholder="New reason, e.g. Dropped"
+                value={newReason}
+                onChange={(e) => setNewReason(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault(); // Enter must not save the whole waste form
+                    handleAddReason();
+                  }
+                }}
+              />
+              <div className="form-actions">
+                <button type="button" className="btn-primary small" onClick={handleAddReason} disabled={!newReason.trim()}>
+                  Add
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => {
+                    setAddingReason(false);
+                    setNewReason("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="row">
