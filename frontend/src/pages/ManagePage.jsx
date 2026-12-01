@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { deleteIngredient, downloadWasteCsv, getIngredients, getRestaurants, login, logout } from "../api";
-import { useLoggedIn } from "../auth";
+import { deleteIngredient, downloadWasteCsv, downloadWastePdf, getIngredients, getRestaurants } from "../api";
+import DangerZone from "../components/DangerZone";
 import IngredientForm from "../components/IngredientForm";
 import { formatMoney, todayISO } from "../utils";
 
@@ -10,48 +10,7 @@ function daysAgo(n) {
   return d.toLocaleDateString("sv-SE"); // YYYY-MM-DD in local time
 }
 
-function LoginCard() {
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!password || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await login(password);
-    } catch (err) {
-      setError(err.message);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="card login-card" onSubmit={handleSubmit}>
-      <h1>Manager login</h1>
-      <p className="muted">Adding and editing ingredients and exporting data needs the manager password.</p>
-      <label className="field">
-        <span className="label">Password</span>
-        <input
-          className="input"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoFocus
-        />
-      </label>
-      {error && <p className="banner error">{error}</p>}
-      <button type="submit" className="btn-primary" disabled={!password || busy}>
-        {busy ? "Checking..." : "Log in"}
-      </button>
-    </form>
-  );
-}
-
-function ManageContent() {
+export default function ManagePage() {
   const [ingredients, setIngredients] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +22,7 @@ function ManageContent() {
   const [exportRestaurant, setExportRestaurant] = useState("");
   const [exportFrom, setExportFrom] = useState(daysAgo(29));
   const [exportTo, setExportTo] = useState(todayISO());
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState(""); // "", "pdf" or "csv"
 
   useEffect(() => {
     Promise.all([getIngredients(), getRestaurants()])
@@ -103,15 +62,16 @@ function ManageContent() {
     }
   }
 
-  async function handleExport() {
-    setExporting(true);
+  async function handleExport(kind) {
+    setExporting(kind);
     setError("");
+    const params = { restaurant_id: exportRestaurant, date_from: exportFrom, date_to: exportTo };
     try {
-      await downloadWasteCsv({ restaurant_id: exportRestaurant, date_from: exportFrom, date_to: exportTo });
+      await (kind === "pdf" ? downloadWastePdf(params) : downloadWasteCsv(params));
     } catch (err) {
       setError(err.message);
     } finally {
-      setExporting(false);
+      setExporting("");
     }
   }
 
@@ -122,16 +82,11 @@ function ManageContent() {
       <section className="card">
         <div className="card-head">
           <h1>Ingredients</h1>
-          <div className="form-actions">
-            {editingId !== "new" && (
-              <button type="button" className="btn-primary small" onClick={() => setEditingId("new")}>
-                Add ingredient
-              </button>
-            )}
-            <button type="button" className="btn-ghost" onClick={logout}>
-              Log out
+          {editingId !== "new" && (
+            <button type="button" className="btn-primary small" onClick={() => setEditingId("new")}>
+              Add ingredient
             </button>
-          </div>
+          )}
         </div>
         <p className="muted">
           Found a price on a supplier site? Add it here once and it is saved for everyone. Changing a price only
@@ -209,7 +164,7 @@ function ManageContent() {
 
       <section className="card">
         <h1>Export waste data</h1>
-        <p className="muted">Downloads a CSV file that opens directly in Excel.</p>
+        <p className="muted">Download a PDF report to read or print, or a CSV file with every row for Excel.</p>
         <div className="row">
           <label className="field">
             <span className="label">Restaurant</span>
@@ -231,15 +186,27 @@ function ManageContent() {
             <input className="input" type="date" value={exportTo} min={exportFrom} onChange={(e) => setExportTo(e.target.value)} />
           </label>
         </div>
-        <button type="button" className="btn-primary" onClick={handleExport} disabled={exporting}>
-          {exporting ? "Preparing..." : "Download CSV"}
-        </button>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => handleExport("pdf")}
+            disabled={Boolean(exporting)}
+          >
+            {exporting === "pdf" ? "Preparing..." : "Download PDF"}
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => handleExport("csv")}
+            disabled={Boolean(exporting)}
+          >
+            {exporting === "csv" ? "Preparing..." : "Download CSV"}
+          </button>
+        </div>
       </section>
+
+      <DangerZone />
     </div>
   );
-}
-
-export default function ManagePage() {
-  const loggedIn = useLoggedIn();
-  return loggedIn ? <ManageContent /> : <LoginCard />;
 }

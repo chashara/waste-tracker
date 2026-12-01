@@ -82,10 +82,11 @@ export const updateIngredient = (id, payload) =>
 export const deleteIngredient = (id) => request(`/api/ingredients/${id}`, { method: "DELETE" });
 
 // The export needs the login token, so a plain link won't do: fetch the file, then save it
-export async function downloadWasteCsv(params) {
+
+async function downloadFile(path, params, filename) {
   let res;
   try {
-    res = await fetch(`${API_URL}/api/export/waste.csv?${toQuery(params)}`, { headers: authHeaders() });
+    res = await fetch(`${API_URL}${path}?${toQuery(params)}`, { headers: authHeaders() });
   } catch {
     throw new Error("Couldn't reach the server.");
   }
@@ -94,10 +95,18 @@ export async function downloadWasteCsv(params) {
     const data = await res.json().catch(() => null);
     throw new Error(errorMessage(data));
   }
-  const url = URL.createObjectURL(await res.blob());
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "waste-export.csv";
+  link.download = filename;
+  document.body.appendChild(link); // some browsers ignore a click on a link that isn't in the page
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000); // revoking right away can cancel the download
 }
+
+export const downloadWasteCsv = (params) => downloadFile("/api/export/waste.csv", params, "waste-export.csv");
+export const downloadWastePdf = (params) => downloadFile("/api/export/waste.pdf", params, "waste-report.pdf");
+
+export const deleteAllWaste = () => request("/api/admin/waste?confirm=DELETE", { method: "DELETE" });

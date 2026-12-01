@@ -662,3 +662,21 @@ h2 {
 .site-header .wrap {
   text-align: center;
 }
+
+.btn-danger {
+  padding: 10px 16px;
+  background: var(--red);
+  border: 0;
+  border-radius: var(--radius);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.danger-zone {
+  border-color: var(--red);
+}
