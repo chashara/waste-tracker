@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import models
+from app.auth import require_admin
 from app.database import Base, get_db
 from app.main import app
 
@@ -35,12 +36,26 @@ def db_session():
     engine.dispose()
 
 
-@pytest.fixture()
-def client(db_session):
+def _override_db(db_session):
     def override_get_db():
         yield db_session
 
-    app.dependency_overrides[get_db] = override_get_db
+    return override_get_db
+
+
+@pytest.fixture()
+def raw_client(db_session):
+    """A client with no shortcuts: admin endpoints really check the login."""
+    app.dependency_overrides[get_db] = _override_db(db_session)
     # No "with" block: that would run the startup code against the real database
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def client(db_session):
+    """A client that is already logged in as admin, for tests that aren't about login."""
+    app.dependency_overrides[get_db] = _override_db(db_session)
+    app.dependency_overrides[require_admin] = lambda: None
     yield TestClient(app)
     app.dependency_overrides.clear()

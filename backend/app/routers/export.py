@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from .. import models
+from ..auth import require_admin
 from ..database import get_db
 
-router = APIRouter(prefix="/api/export", tags=["export"])
+router = APIRouter(prefix="/api/export", tags=["export"], dependencies=[Depends(require_admin)])
 
 HEADER = ["date", "restaurant", "ingredient", "category", "kg", "price_per_kg", "cost", "reason", "note"]
 

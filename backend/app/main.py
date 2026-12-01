@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import models, schemas
+from . import auth, models, schemas
 from .database import Base, engine, get_db
 from .routers import export, ingredients, stats, waste
 
@@ -27,6 +27,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(waste.router)
 app.include_router(stats.router)
 app.include_router(ingredients.router)

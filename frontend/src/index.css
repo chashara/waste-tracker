@@ -632,3 +632,9 @@ h2 {
 .add-ingredient-box {
   margin-top: 8px;
 }
+
+.login-card {
+  max-width: 420px;
+  display: grid;
+  gap: 12px;
+}

@@ -1,3 +1,5 @@
+import { getToken, setToken } from "./auth";
+
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
 function errorMessage(data) {
@@ -10,12 +12,18 @@ function errorMessage(data) {
   return "Something went wrong. Please try again.";
 }
 
+function authHeaders() {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function request(path, options = {}) {
+  const { headers, ...rest } = options;
   let res;
   try {
     res = await fetch(`${API_URL}${path}`, {
-      headers: { "Content-Type": "application/json" },
-      ...options,
+      ...rest,
+      headers: { "Content-Type": "application/json", ...authHeaders(), ...headers },
     });
   } catch {
     throw new Error("Couldn't reach the server. It may be waking up, so please try again in a moment.");
@@ -24,7 +32,11 @@ async function request(path, options = {}) {
   if (res.status === 204) return null;
 
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(errorMessage(data));
+  if (!res.ok) {
+    // An expired or invalid login: forget it, so the screen asks for the password again
+    if (res.status === 401 && getToken()) setToken("");
+    throw new Error(errorMessage(data));
+  }
   return data;
 }
 
@@ -53,6 +65,14 @@ export const getIngredientStats = (params) => request(`/api/stats/ingredients?${
 export const getReasonStats = (params) => request(`/api/stats/reasons?${toQuery(params)}`);
 export const getTrend = (params) => request(`/api/stats/trend?${toQuery(params)}`);
 
+// Admin
+export async function login(password) {
+  const { token } = await request("/api/auth/login", { method: "POST", body: JSON.stringify({ password }) });
+  setToken(token);
+}
+
+export const logout = () => setToken("");
+
 export const createIngredient = (payload) =>
   request("/api/ingredients", { method: "POST", body: JSON.stringify(payload) });
 
@@ -61,5 +81,23 @@ export const updateIngredient = (id, payload) =>
 
 export const deleteIngredient = (id) => request(`/api/ingredients/${id}`, { method: "DELETE" });
 
-// A plain link: the browser downloads the file itself
-export const exportWasteUrl = (params) => `${API_URL}/api/export/waste.csv?${toQuery(params)}`;
+// The export needs the login token, so a plain link won't do: fetch the file, then save it
+export async function downloadWasteCsv(params) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}/api/export/waste.csv?${toQuery(params)}`, { headers: authHeaders() });
+  } catch {
+    throw new Error("Couldn't reach the server.");
+  }
+  if (!res.ok) {
+    if (res.status === 401 && getToken()) setToken("");
+    const data = await res.json().catch(() => null);
+    throw new Error(errorMessage(data));
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "waste-export.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}

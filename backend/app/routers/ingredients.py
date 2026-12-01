@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
+from ..auth import require_admin
 from ..database import get_db
 from ..schemas_ingredients import IngredientCreate, IngredientUpdate
 
@@ -26,7 +27,7 @@ def list_ingredients(search: Optional[str] = None, db: Session = Depends(get_db)
     return db.scalars(query).all()
 
 
-@router.post("", response_model=schemas.IngredientOut, status_code=201)
+@router.post("", response_model=schemas.IngredientOut, status_code=201, dependencies=[Depends(require_admin)])
 def create_ingredient(payload: IngredientCreate, db: Session = Depends(get_db)):
     if find_by_name(db, payload.name):
         raise HTTPException(status_code=409, detail=f'"{payload.name}" already exists.')
@@ -43,7 +44,7 @@ def create_ingredient(payload: IngredientCreate, db: Session = Depends(get_db)):
     return ingredient
 
 
-@router.patch("/{ingredient_id}", response_model=schemas.IngredientOut)
+@router.patch("/{ingredient_id}", response_model=schemas.IngredientOut, dependencies=[Depends(require_admin)])
 def update_ingredient(ingredient_id: int, payload: IngredientUpdate, db: Session = Depends(get_db)):
     ingredient = db.get(models.Ingredient, ingredient_id)
     if ingredient is None:
@@ -66,7 +67,7 @@ def update_ingredient(ingredient_id: int, payload: IngredientUpdate, db: Session
     return ingredient
 
 
-@router.delete("/{ingredient_id}", status_code=204)
+@router.delete("/{ingredient_id}", status_code=204, dependencies=[Depends(require_admin)])
 def delete_ingredient(ingredient_id: int, db: Session = Depends(get_db)):
     ingredient = db.get(models.Ingredient, ingredient_id)
     if ingredient is None:

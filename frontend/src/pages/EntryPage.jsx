@@ -4,6 +4,9 @@ import IngredientPicker from "../components/IngredientPicker";
 import IngredientForm from "../components/IngredientForm";
 import RecentEntries from "../components/RecentEntries";
 import { MAX_ENTRY_KG, formatKg, formatMoney, reasonLabel, toKg, todayISO } from "../utils";
+import { Link } from "react-router-dom";
+import { useLoggedIn } from "../auth";
+
 
 const RESTAURANT_KEY = "waste-tracker:restaurantId";
 const QUICK_AMOUNTS = { kg: [0.5, 1, 2, 5], g: [100, 250, 500], pcs: [1, 5, 10] };
@@ -23,6 +26,7 @@ export default function EntryPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [addingIngredient, setAddingIngredient] = useState(false);
+  const loggedIn = useLoggedIn();
 
   const [restaurantId, setRestaurantId] = useState(null);
   const [ingredient, setIngredient] = useState(null);
@@ -171,19 +175,23 @@ const handleIngredientAdded = (added) => {
         <div className="field">
   <span className="label">Ingredient</span>
   <IngredientPicker ingredients={ingredients} selected={ingredient} onSelect={handleIngredientSelect} />
-  {addingIngredient ? (
-    <div className="inline-panel">
-      <IngredientForm
-        categories={[...new Set(ingredients.map((i) => i.category))]}
-        onSaved={handleIngredientAdded}
-        onCancel={() => setAddingIngredient(false)}
-      />
-    </div>
-  ) : (
-    <button type="button" className="btn-ghost add-ingredient-box" onClick={() => setAddingIngredient(true)}>
-      Can't find it? Add a new ingredient
-    </button>
-  )}
+  {!loggedIn ? (
+  <p className="muted add-ingredient-box">
+    Ingredient missing? A manager can add it on the <Link to="/manage">Manage</Link> page.
+  </p>
+) : addingIngredient ? (
+  <div className="inline-panel">
+    <IngredientForm
+      categories={[...new Set(ingredients.map((i) => i.category))]}
+      onSaved={handleIngredientAdded}
+      onCancel={() => setAddingIngredient(false)}
+    />
+  </div>
+) : (
+  <button type="button" className="btn-ghost add-ingredient-box" onClick={() => setAddingIngredient(true)}>
+    Can't find it? Add a new ingredient
+  </button>
+)}
 </div>
 
         <div className="field">
