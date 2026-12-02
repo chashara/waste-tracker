@@ -13,23 +13,31 @@ The login page shows the demo manager password. API docs: https://waste-tracker-
 
 ## Screenshots
 
+### Entering waste (no login needed)
+
 | Enter waste | Ingredient search |
 |---|---|
-| ![Enter waste](desktop/01-enter-waste.png) | ![Ingredient search](desktop/02-ingredient-search.png) |
+| ![Enter waste](docs/screenshots/01-enter-waste.png) | ![Ingredient search](docs/screenshots/02-ingredient-search.png) |
 
-| Entry saved, with undo | Manager login |
-|---|---|
-| ![Entry saved](desktop/03-entry-saved.png) | ![Login](desktop/08-login.png) |
+![Entry saved, with undo and today's entries](docs/screenshots/03-entry-saved.png)
 
-**Dashboard**
+### Manager login
 
-![Dashboard](desktop/04-dashboard.png)
-![Dashboard charts](desktop/05-dashboard-charts.png)
+![Manager login](docs/screenshots/08-login.png)
 
-**Manage ingredients and export**
+### Dashboard
 
-![Manage ingredients](desktop/06-manage-ingredients.png)
-![Export](desktop/07-export.png)
+![Dashboard](docs/screenshots/04-dashboard.png)
+
+![Dashboard charts](docs/screenshots/05-dashboard-charts.png)
+
+![Filter the dashboard by restaurant](docs/screenshots/09-dashboard-filter.png)
+
+### Manage ingredients, export and danger zone
+
+![Manage ingredients](docs/screenshots/06-manage-ingredients.png)
+
+![Export and danger zone](docs/screenshots/07-export.png)
 
 ## What it does
 
@@ -52,7 +60,7 @@ The login page shows the demo manager password. API docs: https://waste-tracker-
 - **Staff and manager roles.** Only the manager can see the dashboard, change prices or export data. Staff can only enter waste. Login uses one manager password from an environment variable and a signed token that expires after 12 hours. Wrong guesses are rate limited, and the server refuses to run the manager features if no password is configured.
 - **Exports made for Finnish Excel.** CSV uses a semicolon separator, decimal commas and a BOM, so it opens in columns with ä and ö intact. Repeated entries of the same ingredient on the same day are added together into one row. Cells that start with `=`, `+`, `-` or `@` are neutralised so typed text can never run as a formula. In the PDF, user-typed text is escaped.
 - **Custom reasons with control.** Reasons are validated on the server and de-duplicated ignoring case. Older entries keep their original reason, so history stays valid.
-- **Safe demo.** With `AUTO_SEED=1` an empty database fills itself with 90 days of invented data for five restaurant profiles. No real data or prices are in the repository.
+- **Safe demo.** With `AUTO_SEED=1` an empty database fills itself with 90 days of invented data for six restaurant profiles. No real data or prices are in the repository.
 - **Tested.** The pytest suite uses an in-memory SQLite database and covers cost calculation, validation, the dashboard queries, login, role protection, the CSV and PDF exports and the reasons feature.
 
 ## Tech stack
