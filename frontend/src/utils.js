@@ -24,6 +24,16 @@ export const REASON_COLORS = {
   plate_waste: "#7a6bc9",
 };
 
+// Reasons the staff added themselves get a stable color picked from this list
+const EXTRA_REASON_COLORS = ["#2f7d57", "#448699", "#b8527f", "#c9a227", "#8a6a4f", "#3b6fbf", "#d9822b"];
+
+export function reasonColor(reason) {
+  if (REASON_COLORS[reason]) return REASON_COLORS[reason];
+  let sum = 0;
+  for (const ch of reason) sum += ch.charCodeAt(0);
+  return EXTRA_REASON_COLORS[sum % EXTRA_REASON_COLORS.length];
+}
+
 // Colors for restaurants (assigned by position)
 export const CHART_COLORS = ["#448699", "#d9822b", "#7a6bc9", "#b8527f", "#2f7d57", "#c9a227", "#3b6fbf", "#8a6a4f"];
 

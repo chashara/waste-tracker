@@ -1,5 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { REASON_COLORS, formatMoney, reasonLabel } from "../utils";
+import { formatMoney, reasonColor, reasonLabel } from "../utils";
 
 export default function ReasonChart({ rows }) {
   if (rows.length === 0) return <p className="muted">No waste entries in this period.</p>;
@@ -13,7 +13,7 @@ export default function ReasonChart({ rows }) {
           <PieChart>
             <Pie data={data} dataKey="value" nameKey="name" innerRadius={60} outerRadius={100} paddingAngle={2}>
               {data.map((d) => (
-                <Cell key={d.key} fill={REASON_COLORS[d.key] || "#9aa59d"} />
+           <Cell key={d.key} fill={reasonColor(d.key)} />
               ))}
             </Pie>
             <Tooltip formatter={(v, name) => [formatMoney(v), name]} />
@@ -24,7 +24,7 @@ export default function ReasonChart({ rows }) {
       <ul className="legend-list">
         {data.map((d) => (
           <li key={d.key}>
-            <span className="dot" style={{ background: REASON_COLORS[d.key] || "#9aa59d" }} />
+           <span className="dot" style={{ background: reasonColor(d.key) }} />
             <span className="grow">{d.name}</span>
             <span className="muted">{d.share}%</span>
             <strong>{formatMoney(d.value)}</strong>
