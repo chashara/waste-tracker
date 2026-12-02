@@ -3,7 +3,7 @@ from sqlalchemy import select
 from app import models
 from app.database import Base, SessionLocal, engine
 
-RESTAURANTS = ["Ratina", "Duo", "Palokka", "Seppa", "Sokkari"]
+RESTAURANTS = ["Ratina", "Duo", "Palokka", "Seppä", "Sokkari", "Pori"]
 
 # (name, category, price per kg in EUR, grams per piece or None). All prices are fake.
 INGREDIENTS = [

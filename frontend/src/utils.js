@@ -1,22 +1,27 @@
 export const MAX_ENTRY_KG = 500;
 
 const REASON_LABELS = {
+  expired: "Expired",
+  old: "Old",
+  other: "Other",
+  // the older reasons, still used by entries saved before the change
   spoilage: "Spoilage",
   trimming: "Trimming",
   overproduction: "Overproduction",
   plate_waste: "Plate waste",
-  other: "Other",
 };
 
-export const reasonLabel = (reason) => REASON_LABELS[reason] || reason;
+export const reasonLabel = (reason) =>
+  REASON_LABELS[reason] || reason.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
-// One fixed color per reason, so charts always match
 export const REASON_COLORS = {
+  expired: "#b8423a",
+  old: "#e0a02e",
+  other: "#9aa59d",
   spoilage: "#b8423a",
   trimming: "#e0a02e",
   overproduction: "#3b7bbf",
   plate_waste: "#7a6bc9",
-  other: "#9aa59d",
 };
 
 // Colors for restaurants (assigned by position)
