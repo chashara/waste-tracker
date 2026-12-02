@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from .. import models, schemas
 from ..database import get_db
+from ..auth import require_admin
 from ..services import calculate_cost, to_kg
 
 router = APIRouter(prefix="/api", tags=["waste"])
@@ -60,7 +61,16 @@ def add_reason(payload: schemas.ReasonCreate, db: Session = Depends(get_db)):
     db.commit()
     return {"name": payload.name}
 
-
+@router.delete("/reasons", status_code=204, dependencies=[Depends(require_admin)])
+def delete_reason(name: str = Query(...), db: Session = Depends(get_db)):
+    """Manager only. Only reasons added by staff can go; the built-in ones can't."""
+    wanted = name.strip().lower()
+    for custom in db.scalars(select(models.CustomReason)):
+        if custom.name.lower() == wanted:
+            db.delete(custom)
+            db.commit()
+            return None
+    raise HTTPException(status_code=404, detail="Custom reason not found")
 @router.post("/waste", response_model=schemas.WasteEntryOut, status_code=201)
 def create_waste(payload: schemas.WasteEntryCreate, db: Session = Depends(get_db)):
     restaurant = db.get(models.Restaurant, payload.restaurant_id)

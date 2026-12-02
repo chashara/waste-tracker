@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { deleteIngredient, downloadWasteCsv, downloadWastePdf, getIngredients, getRestaurants } from "../api";
 import DangerZone from "../components/DangerZone";
 import IngredientForm from "../components/IngredientForm";
+
 import { formatMoney, todayISO } from "../utils";
 
 function daysAgo(n) {

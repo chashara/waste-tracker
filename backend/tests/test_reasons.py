@@ -60,3 +60,36 @@ def test_pdf_survives_reason_with_markup(client):
     client.post("/api/waste", json=waste(reason="<b>oops"))
     res = client.get("/api/export/waste.pdf")
     assert res.status_code == 200 and res.content.startswith(b"%PDF")
+
+
+
+def test_manager_can_delete_a_custom_reason(client):
+    client.post("/api/reasons", json={"name": "Dropped"})
+    assert client.delete("/api/reasons", params={"name": "dropped"}).status_code == 204
+    assert client.get("/api/reasons").json() == ["expired", "old", "other"]
+
+
+def test_old_entries_keep_a_deleted_reason(client):
+    client.post("/api/reasons", json={"name": "Dropped"})
+    client.post("/api/waste", json=waste(reason="Dropped"))
+    client.delete("/api/reasons", params={"name": "Dropped"})
+    assert client.get("/api/waste").json()[0]["reason"] == "Dropped"
+    assert client.post("/api/waste", json=waste(reason="Dropped")).status_code == 422
+
+
+def test_built_in_and_unknown_reasons_cannot_be_deleted(client):
+    assert client.delete("/api/reasons", params={"name": "expired"}).status_code == 404
+    assert client.delete("/api/reasons", params={"name": "nope"}).status_code == 404
+    assert client.get("/api/reasons").json() == ["expired", "old", "other"]
+
+
+def test_deleting_a_reason_needs_the_login(raw_client, monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "pw")
+    raw_client.post("/api/reasons", json={"name": "Dropped"})
+    assert raw_client.delete("/api/reasons", params={"name": "Dropped"}).status_code == 401
+    assert "Dropped" in raw_client.get("/api/reasons").json()
+
+
+def test_reason_with_slash_can_be_deleted(client):
+    client.post("/api/reasons", json={"name": "a/b"})
+    assert client.delete("/api/reasons", params={"name": "a/b"}).status_code == 204

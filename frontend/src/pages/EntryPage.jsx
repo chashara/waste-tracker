@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { createReason, createWaste, deleteWaste, getIngredients, getReasons, getRestaurants, getWaste } from "../api";
+import {
+  createReason,
+  createWaste,
+  deleteReason,
+  deleteWaste,
+  getIngredients,
+  getReasons,
+  getRestaurants,
+  getWaste,
+} from "../api";
 import IngredientPicker from "../components/IngredientPicker";
 import IngredientForm from "../components/IngredientForm";
 import RecentEntries from "../components/RecentEntries";
@@ -7,11 +16,12 @@ import { MAX_ENTRY_KG, formatKg, formatMoney, toKg, todayISO } from "../utils";
 import { Link } from "react-router-dom";
 import { useLoggedIn } from "../auth";
 
-
 const RESTAURANT_KEY = "waste-tracker:restaurantId";
 const QUICK_AMOUNTS = { kg: [0.5, 1, 2, 5], g: [100, 250, 500], pcs: [1, 5, 10] };
+
 // "expired" -> "Expired". Reasons the staff typed themselves are shown as typed.
 const reasonText = (r) => r.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const BUILT_IN_REASONS = ["expired", "old", "other"];
 
 function savedRestaurantId() {
   try {
@@ -28,10 +38,8 @@ export default function EntryPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [addingIngredient, setAddingIngredient] = useState(false);
-    const [addingReason, setAddingReason] = useState(false);
+  const [addingReason, setAddingReason] = useState(false);
   const [newReason, setNewReason] = useState("");
-  // "expired" -> "Expired". Reasons the staff typed themselves are shown as typed.
-const reasonText = (r) => r.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   const loggedIn = useLoggedIn();
 
   const [restaurantId, setRestaurantId] = useState(null);
@@ -96,12 +104,12 @@ const reasonText = (r) => r.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCas
     if (selected && unit === "pcs" && !selected.grams_per_piece) setUnit("kg");
   };
 
-// A new ingredient (for example a price looked up on the supplier's site) is saved for good
-const handleIngredientAdded = (added) => {
-  setIngredients((list) => [...list, added].sort((a, b) => a.name.localeCompare(b.name, "fi")));
-  setIngredient(added);
-  setAddingIngredient(false);
-};
+  // A new ingredient (for example a price looked up on the supplier's site) is saved for good
+  const handleIngredientAdded = (added) => {
+    setIngredients((list) => [...list, added].sort((a, b) => a.name.localeCompare(b.name, "fi")));
+    setIngredient(added);
+    setAddingIngredient(false);
+  };
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -152,6 +160,18 @@ const handleIngredientAdded = (added) => {
     }
   }
 
+  async function handleDeleteReason(name) {
+    if (!window.confirm(`Delete the reason "${name}"? Old entries that used it keep it.`)) return;
+    try {
+      await deleteReason(name);
+      setReasons((list) => list.filter((r) => r !== name));
+      if (reason === name) setReason("");
+      setFormError("");
+    } catch (err) {
+      setFormError(err.message);
+    }
+  }
+
   async function handleUndo() {
     if (!saved) return;
     try {
@@ -194,26 +214,26 @@ const handleIngredientAdded = (added) => {
         </label>
 
         <div className="field">
-  <span className="label">Ingredient</span>
-  <IngredientPicker ingredients={ingredients} selected={ingredient} onSelect={handleIngredientSelect} />
-  {!loggedIn ? (
-  <p className="muted add-ingredient-box">
-    Ingredient missing? A manager can add it on the <Link to="/manage">Manage</Link> page.
-  </p>
-) : addingIngredient ? (
-  <div className="inline-panel">
-    <IngredientForm
-      categories={[...new Set(ingredients.map((i) => i.category))]}
-      onSaved={handleIngredientAdded}
-      onCancel={() => setAddingIngredient(false)}
-    />
-  </div>
-) : (
-  <button type="button" className="btn-ghost add-ingredient-box" onClick={() => setAddingIngredient(true)}>
-    Can't find it? Add a new ingredient
-  </button>
-)}
-</div>
+          <span className="label">Ingredient</span>
+          <IngredientPicker ingredients={ingredients} selected={ingredient} onSelect={handleIngredientSelect} />
+          {!loggedIn ? (
+            <p className="muted add-ingredient-box">
+              Ingredient missing? A manager can add it on the <Link to="/manage">Manage</Link> page.
+            </p>
+          ) : addingIngredient ? (
+            <div className="inline-panel">
+              <IngredientForm
+                categories={[...new Set(ingredients.map((i) => i.category))]}
+                onSaved={handleIngredientAdded}
+                onCancel={() => setAddingIngredient(false)}
+              />
+            </div>
+          ) : (
+            <button type="button" className="btn-ghost add-ingredient-box" onClick={() => setAddingIngredient(true)}>
+              Can't find it? Add a new ingredient
+            </button>
+          )}
+        </div>
 
         <div className="field">
           <span className="label">Amount</span>
@@ -263,14 +283,30 @@ const handleIngredientAdded = (added) => {
           </div>
         )}
 
-                <div className="field">
+        <div className="field">
           <span className="label">Reason</span>
           <div className="pills">
-            {reasons.map((r) => (
-              <button type="button" key={r} className={reason === r ? "pill active" : "pill"} onClick={() => setReason(r)}>
-                {reasonText(r)}
-              </button>
-            ))}
+            {reasons.map((r) => {
+              const deletable = loggedIn && !BUILT_IN_REASONS.includes(r);
+              return (
+                <span key={r} className="pill-wrap">
+                  <button type="button" className={reason === r ? "pill active" : "pill"} onClick={() => setReason(r)}>
+                    {reasonText(r)}
+                  </button>
+                  {deletable && (
+                    <button
+                      type="button"
+                      className="pill-delete"
+                      aria-label={`Delete reason ${r}`}
+                      title="Delete this reason"
+                      onClick={() => handleDeleteReason(r)}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              );
+            })}
             {!addingReason && (
               <button type="button" className="pill" onClick={() => setAddingReason(true)}>
                 + Add reason

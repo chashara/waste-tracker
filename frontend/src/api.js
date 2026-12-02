@@ -53,6 +53,8 @@ export const getReasons = () => request("/api/reasons");
 export const createReason = (name) =>
   request("/api/reasons", { method: "POST", body: JSON.stringify({ name }) });
 
+export const deleteReason = (name) => request(`/api/reasons?${toQuery({ name })}`, { method: "DELETE" });
+
 export const createWaste = (payload) =>
   request("/api/waste", { method: "POST", body: JSON.stringify(payload) });
 
